@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Round ships in an arena. Walk your crew onto the tiles to fly, turn the gun and fire.">
+<meta name="theme-color" content="#1f170d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Aria 丸: Thin Air | The Dopolavoro | StazioneEki</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Playfair+Display:wght@900&family=Fredoka:wght@700&family=Permanent+Marker&family=Special+Elite&family=Bungee&family=Press+Start+2P&family=Black+Ops+One&family=Pacifico&family=Orbitron:wght@700&family=Creepster&display=swap">
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="stazione-skin.css">
+</head>
+<body>
+<nav class="se-strip" aria-label="StazioneEki"><div><a href="https://stazioneeki.com/">StazioneEki</a><a href="https://stazioneeki.com/atrio">The Atrio</a><a href="https://stazioneeki.com/atrio/dopolavoro">‹ The Dopolavoro</a><span class="se-here">Aria 丸</span></div></nav>
+
+<div class="wrap">
+  <header>
+    <h1>Aria <ruby lang="ja">丸<rp> (</rp><rt>まる</rt><rp>)</rp></ruby>: Thin Air</h1>
+    <p class="lede">Round ships in an arena you choose, air only. Walk your crew onto the marked tiles to fly, turn the gun and fire. Walls take two shots. Shots, fixes and fresh air all cost energy.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="The arena, centred on your ship, with a small map of the whole arena in the corner"></canvas>
+    <div class="hudbox" id="hud"></div>
+    <div class="osc" id="controls" hidden>
+      <div class="pad" id="pad">
+        <span></span><button type="button" data-d="U" aria-label="Walk up">▲</button><span></span>
+        <button type="button" data-d="L" aria-label="Walk left">◀</button><span></span><button type="button" data-d="R" aria-label="Walk right">▶</button>
+        <span></span><button type="button" data-d="D" aria-label="Walk down">▼</button><span></span>
+      </div>
+      <div class="side">
+        <div class="mid">
+          <button class="btn sm" id="menuBtn" type="button">Menu</button>
+          <button class="btn sm" id="fullBtn" type="button">Full screen</button>
+          <button class="btn sm zb" id="zoomOut" type="button" aria-label="Zoom out">−</button>
+          <button class="btn sm zb" id="zoomIn" type="button" aria-label="Zoom in">+</button>
+        </div>
+        <button class="btn main swapbig" id="swapBtn" type="button">Swap crew</button>
+      </div>
+    </div>
+    <div class="tutbox" id="tutBox" hidden>
+      <div><b id="tutStep"></b> <span id="tutText"></span></div>
+      <div class="row"><button class="btn sm" id="tutNext" type="button">Next</button><button class="btn sm" id="tutEnd" type="button">End tutorial</button></div>
+    </div>
+    <div class="rbar" id="rbar" hidden>
+      <span id="rTime">Replay</span>
+      <button class="btn sm" id="rSpeed" type="button">Speed 1x</button>
+      <button class="btn sm" id="rOut" type="button" aria-label="Zoom out">−</button>
+      <button class="btn sm" id="rIn" type="button" aria-label="Zoom in">+</button>
+      <button class="btn sm" id="rStop" type="button">Stop</button>
+    </div>
+    <div class="menu" id="banner">
+      <div class="chips tabs mtabs" id="menuTabs"></div>
+      <div class="pane" id="pane-play">
+        <div class="logo" aria-hidden="true">ARIA 丸</div>
+        <strong id="bTitle">Ready</strong>
+        <span id="bText"></span>
+        <div class="row" style="justify-content:center">
+          <button class="btn main" id="startBtn" type="button">Start</button>
+          <button class="btn" id="restartBtn" type="button">New match</button>
+        </div>
+        <div class="row" style="justify-content:center">
+          <button class="btn" id="tutBtn" type="button">Tutorial</button>
+          <button class="btn" id="replayBtn" type="button">Watch that match again</button>
+        </div>
+        <div class="stats" id="stats" hidden></div>
+      </div>
+      <div class="pane" id="pane-match" hidden>
+        <div class="setgrid" id="setGrid">
+          <label class="sel" for="diffSel">Difficulty<select id="diffSel"></select></label>
+          <label class="sel" for="shapeSel">Arena shape<select id="shapeSel"></select></label>
+          <label class="sel" for="sizeSel">Arena size<select id="sizeSel"></select></label>
+          <label class="sel" for="countSel">Other ships<select id="countSel"></select></label>
+          <div id="botSels" class="botsels"></div>
+        </div>
+        <p class="hint">Changing anything here starts a new match.</p>
+      </div>
+      <div class="pane" id="pane-ship" hidden>
+        <div class="shipbox" id="shipBox">
+          <canvas id="prev" aria-label="Preview of your ship's name"></canvas>
+          <div class="nrow"><input id="nameIn" maxlength="18" autocomplete="off" spellcheck="false" aria-label="Ship name"><button class="btn" id="rollBtn" type="button">Roll name</button></div>
+          <div class="chips tabs" id="partTabs"></div>
+          <div class="chips" id="partOpts"></div>
+          <div class="nrow" style="justify-content:center"><button class="btn" id="mixBtn" type="button">Shuffle look</button></div>
+          <p class="hint">Live numbers: type {e} for energy, {a} for air, {t} for the clock, {k} for crew you have downed. Example: FUEL {e}</p>
+        </div>
+      </div>
+      <div class="pane" id="pane-settings" hidden>
+        <div class="setbox">
+          <div class="row" style="justify-content:center">
+            <button class="btn" id="fullBtn2" type="button">Full screen</button>
+            <button class="btn" id="sideBtn" type="button">Swap sides</button>
+          </div>
+          <label class="sel" for="volIn">Sound volume: <b id="volOut">60</b><input type="range" id="volIn" min="0" max="100" step="5" value="60"></label>
+          <label class="chk"><input type="checkbox" id="buzzIn"> Vibrate when your ship is hit (Android phones)</label>
+          <h3>Keys</h3>
+          <div class="keylist" id="keyList"></div>
+          <div class="row" style="justify-content:center"><button class="btn" id="keyReset" type="button">Reset keys</button></div>
+        </div>
+      </div>
+      <div class="pane" id="pane-records" hidden>
+        <div class="setbox">
+          <div id="recBox"></div>
+          <div class="row" style="justify-content:center"><button class="btn" id="recClear" type="button">Clear my records</button></div>
+          <p class="hint">Records are kept on this device only. Matches you leave part-way, replays and the tutorial are not counted.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="how">
+    <h2>How to play</h2>
+    <ul>
+      <li>The triangles sit at the edges of the ship and move it one tile that way, for as long as someone stands on them.</li>
+      <li>The gun is in the middle. The two curved arrows above it turn it 30° each. The dot below it fires.</li>
+      <li>Energy: you start with 10 and can hold 15. A shot costs 1, a wall fix costs 1, and the O2 tile costs 1 to add a tenth of a full ship's air.</li>
+      <li>Fly over the green diamonds to pick up 1 energy each. They drift slowly out from the wells, which are drawn as small green rings and shown on the small map.</li>
+      <li>A wall takes two shots. The first cracks it, the second makes a hole.</li>
+      <li>A tile keeps working while a crew member is parked on it, so you can leave one there and swap to the other. A crew member who goes down on a tile keeps pressing it.</li>
+      <li>Two move tiles pressed at once move the ship diagonally. Opposite ones cancel.</li>
+      <li>A red outline is a hole and a pale slash is a crack. Walk into either and keep pushing to fix it.</li>
+      <li>Floor turns red when the air is too thin to breathe. A ship is out when both its crew are down. The last ship with someone alive wins.</li>
+      <li>Shots bounce off the arena's edge. After a bounce, your own shot can break your own wall.</li>
+      <li>A shot that comes in through a hole kills the crew member it hits.</li>
+      <li>Five big asteroids start near the middle. A shot splits one into two smaller ones, and the smallest are destroyed.</li>
+      <li>The menu has five screens: Play, Match, Ship, Settings and Records.</li>
+      <li>Tutorial, on the Play screen, walks you through the controls on a real ship against one gentle opponent.</li>
+      <li>After a match you can watch it again. A saved or copied record can be watched too: paste it in the box under "Found a bug?" or load the file. A record from an older version of the rules may play out differently, and the replay says so.</li>
+      <li>When a match ends, the Play screen shows a ticket for it: the result, how long it took, your ship's name, the arena, the difficulty, who you flew against, and the dice number the match started from.</li>
+      <li>Sound is made by code, with a volume slider in Settings. Keys can be changed there too.</li>
+      <li>The + and − buttons zoom in and out, in eight steps. The furthest step shows the whole arena.</li>
+      <li>Name your ship in the menu. Type a name or roll one, then pick a ready-made look or build your own from five parts: letters, colour, motion, frame, and what goes around it. The picture shows it live. It changes no rule.</li>
+      <li>Difficulty: Free is slow and easy-going, Lock in is how they played before, Terminator is as quick on its feet as you and wastes nothing.</li>
+      <li>With a keyboard: arrows or WASD to walk, Space to swap, Esc for the menu, F for full screen, + and − to zoom.</li>
+      <li>Top left shows each ship: its two crew, its air (blue) and its energy. Menu pauses the match and holds the match settings.</li>
+      <li>The Ledger, The Prosecutor, Sunshine, Weekend Warrior and Dusty always fly in their own colours: blue, red, yellow, green and tan. Your own ship is white. Every other ship takes a colour that is easy to tell from these.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>The rules, with their code</h2>
+    <p class="lede" style="margin-bottom:8px">Tap a rule to see the function that carries it out. The code shown is read from the running game, so it is always the real thing.</p>
+    <div id="rules"></div>
+  </section>
+
+  <section class="panel" id="bug">
+    <h2>Found a bug?</h2>
+    <p class="lede">Your moves are recorded with their exact timing. The dice rolls come from a number saved in the record, so the exact match can be replayed. It also notes which tiles your crew spent time on, which is what the other ship will learn from.</p>
+    <textarea id="log" readonly rows="3" style="margin-top:8px"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="copyBtn" type="button">Copy the record</button><button class="btn" id="watchBtn" type="button">Watch the record in the box</button><label class="btn filebtn">Load a record file<input type="file" id="recFile" accept=".json,application/json,text/plain" hidden></label><span id="copyMsg" class="lede"></span></div>
+  </section>
+
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/names.js"></script>
+<script src="js/view.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/web.js"></script>
+</body>
+</html>

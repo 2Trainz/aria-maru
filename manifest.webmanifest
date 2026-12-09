@@ -1,0 +1,17 @@
+{
+  "name": "Aria 丸: Thin Air",
+  "short_name": "Aria 丸",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#2e2214",
+  "theme_color": "#1f170d",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
