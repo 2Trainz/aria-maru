@@ -99,7 +99,7 @@ function netOver(){   // the shared match has ended: work out how it went for yo
   if(net.off)setTimeout(()=>{$('bText').textContent+=' Warning: the screens fell out of step during this match, so the others may have seen it end differently.';},0);
   netDraw();
 }
-function netQuit(){if(!net)return;const w=net.ws;net=null;try{w.close();}catch(e){}netDraw('You left the table.');}
+function netQuit(){if(!net)return;const w=net.ws;net=null;try{w.close();}catch(e){}netDraw('You left the lobby.');}
 function netGo(m){   // the table says: start
   if(replay)endReplay('');
   if(tut)endTutorial(false);
@@ -113,9 +113,9 @@ function netGo(m){   // the table says: start
 }
 function netJoin(code){   // sit down: at the table on this network, or at the table with this code on the internet
   if(net)return;
-  if(netHow==='cloud'){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);if(code.length<4){netDraw('A table code has at least four letters or numbers.');return;}netCode=code;}
+  if(netHow==='cloud'){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);if(code.length<4){netDraw('A lobby code has at least four letters or numbers.');return;}netCode=code;}
   const at=netHow==='cloud'?TABLE_AT.replace(/^http/,'ws')+'/ws?room='+netCode:(location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp/ws';
-  let ws;try{ws=new WebSocket(at);}catch(e){netDraw('Could not reach the table.');return;}
+  let ws;try{ws=new WebSocket(at);}catch(e){netDraw('Could not reach the lobby.');return;}
   net={ws,you:-1,table:[],looks:[],inputs:[],q:[],target:0,sent:[null,null],live:false,off:false,busy:false,lookSent:JSON.stringify(myShip)};
   ws.onopen=()=>{netTell({t:'hello',v:rulesMark(),look:myShip});};
   ws.onmessage=ev=>{
@@ -126,13 +126,13 @@ function netJoin(code){   // sit down: at the table on this network, or at the t
     else if(m.t==='table'){net.you=m.you|0;net.table=(m.looks||[]).map(fixLook);net.busy=!!m.live;netDraw('');}
     else if(m.t==='go')netGo(m);
     else if(m.t==='off'){net.off=true;netDraw();}
-    else if(m.t==='no'){net=null;try{ws.close();}catch(e){}netDraw(String(m.why||'The table said no.'));}
+    else if(m.t==='no'){net=null;try{ws.close();}catch(e){}netDraw(String(m.why||'The lobby said no.'));}
   };
   ws.onclose=()=>{
     if(!net||net.ws!==ws)return;
     const was=net.live;net=null;
-    if(was){restart();$('bTitle').textContent='The table went away';$('bText').textContent='The shared match stopped because the connection to the table was lost.';}
-    netDraw('The connection to the table was lost.');
+    if(was){restart();$('bTitle').textContent='Connection lost';$('bText').textContent='The shared match stopped because the connection to the lobby was lost.';}
+    netDraw('The connection to the lobby was lost.');
   };
   netDraw('Joining…');
 }
@@ -147,14 +147,14 @@ const TABLE_AT=(()=>{   // a page opened on this PC may point at a table being t
   return TABLE_SET;
 })();
 const newCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(const n of crypto.getRandomValues(new Uint8Array(5)))c+=A[n%A.length];return c;};   // no letters that look like numbers
-function inviteLink(){const q=new URLSearchParams(location.search);q.delete('seed');q.set('table',netCode);return location.origin+location.pathname+'?'+q.toString();}
+function inviteLink(){const q=new URLSearchParams(location.search);q.delete('seed');q.delete('table');q.set('lobby',netCode);return location.origin+location.pathname+'?'+q.toString();}
 let netBox=null, netWhere=[], netNote='', netHow='', netCode='';
 function netDraw(note){   // the Together screen in the menu
   if(!netBox)return;
   if(note!==undefined)netNote=note;
   const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
   const box=el('div','setbox');netBox.textContent='';netBox.appendChild(box);
-  box.appendChild(el('p','hint',netHow==='cloud'?'Each person plays on their own device and flies their own ship. One of you opens a table and sends the others its code or link.':'Each person plays on their own device and flies their own ship. Everyone opens this page from the same table, then joins it.'));
+  box.appendChild(el('p','hint',netHow==='cloud'?'Each person plays on their own device and flies their own ship. One of you opens a lobby and sends the others its code or link.':'Each person plays on their own device and flies their own ship. Everyone opens this page from the same address, then joins the lobby.'));
   if(netWhere.length){
     box.appendChild(el('p','hint','On the same network, the others open:'));
     for(const u of netWhere){const p=el('p','',u);p.style.cssText='font-family:var(--mono);margin:2px 0;word-break:break-all;user-select:all';box.appendChild(p);}
@@ -162,16 +162,16 @@ function netDraw(note){   // the Together screen in the menu
   const row=el('div','row');row.style.cssText='justify-content:center;flex-wrap:wrap;gap:8px';
   const btn=(label,fn)=>{const b=el('button','btn',label);b.type='button';b.addEventListener('click',fn);row.appendChild(b);return b;};
   if(!net&&netHow==='cloud'){
-    btn('Open a new table',()=>netJoin(newCode()));
-    const lab=el('label','sel','Or join one: table code'), inp=el('input');inp.id='netCodeIn';inp.maxLength=8;inp.autocapitalize='characters';inp.autocomplete='off';inp.spellcheck=false;inp.value=netCode;inp.style.cssText='width:9em;text-transform:uppercase;font-family:var(--mono)';
+    btn('Open a new lobby',()=>netJoin(newCode()));
+    const lab=el('label','sel','Or join one: lobby code'), inp=el('input');inp.id='netCodeIn';inp.maxLength=8;inp.autocapitalize='characters';inp.autocomplete='off';inp.spellcheck=false;inp.value=netCode;inp.style.cssText='width:9em;text-transform:uppercase;font-family:var(--mono)';
     lab.htmlFor='netCodeIn';lab.appendChild(inp);row.appendChild(lab);
     inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')netJoin(inp.value);});
     btn('Join',()=>netJoin(inp.value));
   }
-  else if(!net)btn('Join the table',()=>netJoin());
+  else if(!net)btn('Join the lobby',()=>netJoin());
   else{
     if(netHow==='cloud'){
-      const p=el('p','','Table code: '+netCode);p.style.cssText='font:700 18px var(--mono);margin:6px 0;user-select:all';box.appendChild(p);
+      const p=el('p','','Lobby code: '+netCode);p.style.cssText='font:700 18px var(--mono);margin:6px 0;user-select:all';box.appendChild(p);
       btn('Copy invite link',()=>{const link=inviteLink(), show=()=>netDraw(link);try{navigator.clipboard.writeText(link).then(()=>netDraw('Invite link copied.'),show);}catch(e){show();}});
     }
     const ol=el('ol');ol.style.cssText='margin:8px 0;padding-left:22px;text-align:left';
@@ -189,7 +189,7 @@ function netDraw(note){   // the Together screen in the menu
       }
     }
     else if(net.you>0)box.appendChild(el('p','hint','Waiting for '+myLabel(net.table[0]||null)+' to start the match.'));
-    btn('Leave the table',netQuit);
+    btn('Leave the lobby',netQuit);
   }
   box.appendChild(row);
   const msg=el('p','hint',net&&net.off?'Warning: the screens fell out of step during this match.':netNote);msg.setAttribute('aria-live','polite');box.appendChild(msg);
@@ -205,8 +205,8 @@ function netPane(how){   // add the Together screen to the menu
   t.addEventListener('click',()=>showPane('net'));$('menuTabs').appendChild(t);
   netDraw();
   if(how==='cloud'){   // opened from an invite link: show the Together screen with the code filled in
-    const c=(new URLSearchParams(location.search).get('table')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
-    if(c.length>=4){netCode=c;showPane('net');netDraw('You were invited to table '+c+'. Press Join to sit down.');}
+    const qs=new URLSearchParams(location.search), c=(qs.get('lobby')||qs.get('table')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
+    if(c.length>=4){netCode=c;showPane('net');netDraw('You were invited to lobby '+c+'. Press Join to enter.');}
   }
 }
 const netCloud=()=>{if(TABLE_AT)netPane('cloud');};

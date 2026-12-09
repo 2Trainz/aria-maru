@@ -1,3 +1,3 @@
 Copied from infinite-passage/dogfighter/web on 2026-12-09.
-Source fingerprint: 3a0b6b532957
+Source fingerprint: 017940c0f0e4
 Do not edit here: change the game there, or the skin in scripts/dogfighter/, then run node scripts/sync-dogfighter.mjs
